@@ -1,0 +1,226 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Days lived, days left</title>
+<meta name="description" content="Days lived and days left, drawn as a life grid. Your data stays on this device.">
+<meta name="theme-color" content="#0a0a0a">
+<meta name="color-scheme" content="dark">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Days Left">
+<meta name="format-detection" content="telephone=no">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32.png">
+<style>
+:root{color-scheme:dark;--bg:#0a0a0a;--surf:#161616;--ink:#f2f2f2;--mute:#8a8a8a;--dim:#545454;--line:#262626;--dot:#3a3a3c;--lived:#f97316;--acc:#14b8a6;--msFill:#2e3034;--msRing:#8b8e93;--track:#252525}
+*{box-sizing:border-box;min-width:0}
+html{-webkit-text-size-adjust:100%;background:var(--bg)}
+body{margin:0;-webkit-tap-highlight-color:transparent;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);background:var(--bg);color:var(--ink);font:16px/1.55 Inter,-apple-system,BlinkMacSystemFont,system-ui,sans-serif;overflow-x:clip}
+h1,h2{font-family:Inter,system-ui,sans-serif;font-weight:600;letter-spacing:-.01em}
+.num{font-family:ui-monospace,"SF Mono",Menlo,Consolas,"Liberation Mono",monospace;font-weight:500}
+.hero{background:var(--bg);color:var(--ink)}
+.wrap{max-width:1240px;margin:0 auto;padding:28px 20px}
+button{touch-action:manipulation;-webkit-user-select:none;user-select:none}
+input[type=date]{-webkit-appearance:none;appearance:none;min-width:11em}
+h1{font-size:clamp(30px,5vw,46px);line-height:1.05;margin:0 0 6px}
+.sub{margin:0 0 20px;max-width:60ch;color:var(--mute)}
+.form{display:flex;flex-wrap:wrap;gap:14px}
+label{display:grid;gap:4px;font-size:12px;font-weight:600;letter-spacing:.12em;text-transform:uppercase;color:var(--mute)}
+input{font:16px Inter,sans-serif;letter-spacing:0;text-transform:none;min-height:44px;padding:8px 10px;border:1px solid var(--line);border-radius:8px;background:var(--surf);color:var(--ink)}
+input::placeholder{color:var(--dim)}
+input:focus-visible,button:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,200px),1fr));gap:18px;margin-top:24px}
+.num{font-size:clamp(32px,5.5vw,52px);line-height:1;font-variant-numeric:tabular-nums;color:var(--ink)}
+.lab{font-size:12px;margin-top:8px;letter-spacing:.18em;text-transform:uppercase;color:var(--mute)}
+.bar{height:6px;background:var(--track);border-radius:3px;margin-top:22px;overflow:hidden}
+.bar i{display:block;height:100%;background:var(--ink)}
+.tabs{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:14px}
+.tabs button{font:600 13px Inter,sans-serif;letter-spacing:.1em;text-transform:uppercase;min-height:44px;padding:0 16px;border-radius:22px;border:1px solid var(--line);background:var(--surf);color:var(--ink);cursor:pointer}
+.tabs button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.tabs span{color:var(--mute);font-size:14px;margin-left:auto}
+canvas{display:block;width:100%}
+.legend{display:flex;flex-wrap:wrap;gap:16px;font-size:14px;color:var(--mute);margin-top:12px}
+.legend b{display:inline-block;width:11px;height:11px;border-radius:50%;margin-right:6px;vertical-align:-1px}
+.ms{border-top:1px solid var(--line)}
+.ms .form label{color:var(--mute)}
+.msout{margin-top:14px;font-size:17px;color:var(--mute)}.msout strong{font-family:ui-monospace,"SF Mono",Menlo,Consolas,monospace;font-weight:500;font-size:28px;color:var(--ink)}
+.empty{color:var(--mute);padding:40px 0}
+.exp{display:flex;flex-wrap:wrap;gap:14px;align-items:center;margin-top:20px}.exp span{color:var(--mute);font-size:14px;max-width:60ch}
+.exp button{font:600 13px Inter,sans-serif;letter-spacing:.1em;text-transform:uppercase;min-height:44px;padding:0 20px;border-radius:22px;border:1px solid var(--ink);background:var(--ink);color:var(--bg);cursor:pointer}
+.exp[hidden],#exppv[hidden]{display:none}
+.expmsg{color:var(--mute);font-size:14px;margin:10px 0 0;min-height:1em}#exppv{display:block;max-width:100%;margin-top:12px;border:1px solid var(--line);border-radius:8px}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style></head><body>
+<section class="hero"><div class="wrap">
+<h1>Days lived, days left</h1>
+<p class="sub">Every dot is a piece of one life. The filled ones are already spent.</p>
+<form class="form" id="f">
+<label>Birth date<input type="date" id="dob"></label>
+<label>Expected lifespan (years)<input type="number" id="span" min="1" max="120" value="90" inputmode="numeric"></label>
+</form>
+<div class="stats">
+<div><div class="num" id="lived">–</div><div class="lab">days lived</div></div>
+<div><div class="num" id="left">–</div><div class="lab">days left</div></div>
+<div><div class="num" id="pct">–</div><div class="lab">of the way through</div></div>
+<div><div class="num" id="age">–</div><div class="lab" id="agelab">your age</div></div>
+</div>
+<div class="bar"><i id="barfill" style="width:0"></i></div>
+</div></section>
+<section><div class="wrap">
+<div class="tabs" role="group" aria-label="Grid unit">
+<button type="button" data-u="week" aria-pressed="false">Weeks</button>
+<button type="button" data-u="month" aria-pressed="true">Months</button>
+<button type="button" data-u="year" aria-pressed="false">Years</button>
+<span id="count"></span>
+</div>
+<div id="empty" class="empty">Enter your birth date above to draw your grid.</div>
+<canvas id="c" aria-label="Life grid"></canvas>
+<div class="legend"><span><b style="background:var(--lived)"></b>Lived</span><span><b style="background:transparent;box-shadow:inset 0 0 0 1.5px var(--dot)"></b>Still ahead</span><span><b style="background:var(--acc)"></b>Now</span><span><b style="background:var(--msFill);box-shadow:inset 0 0 0 1.5px var(--msRing)"></b>Your milestone</span></div>
+<div class="exp" id="exp" hidden><button type="button" id="expbtn">Save as image</button><span>The image shows your grid, percent lived and lifespan. It leaves out your birth date, exact days and age.</span></div>
+<p class="expmsg" id="expmsg" aria-live="polite"></p><img id="exppv" alt="Your life grid as an image" hidden>
+</div></section>
+<section class="ms"><div class="wrap">
+<h2 style="margin:0 0 6px;font-size:28px">One milestone</h2>
+<p style="margin:0 0 14px;color:var(--mute)">Pick one thing to aim at. It shows up on the grid as a ringed gray dot.</p>
+<form class="form" id="mf">
+<label>What<input type="text" id="mname" placeholder="Run a marathon" maxlength="60"></label>
+<label>By when<input type="date" id="mdate"></label>
+</form>
+<div class="msout" id="mout"></div>
+</div></section>
+<script>
+{
+const $=id=>document.getElementById(id),DAY=864e5;
+const store={get(k){try{return localStorage.getItem(k)}catch(e){return null}},set(k,v){try{localStorage.setItem(k,v)}catch(e){}}};
+const parse=s=>{if(!s)return null;const[y,m,d]=s.split('-').map(Number);return new Date(y,m-1,d)};
+let unit=store.get('life.unit')||'month';
+$('dob').value=store.get('life.dob')||'';$('span').value=store.get('life.span')||90;
+$('mname').value=store.get('life.mname')||'';$('mdate').value=store.get('life.mdate')||'';
+const fmt=n=>Math.round(n).toLocaleString();
+function end(b,yrs){const e=new Date(b);e.setFullYear(e.getFullYear()+yrs);return e}
+function stats(){
+ const b=parse($('dob').value),yrs=Math.max(1,Math.min(120,+$('span').value||90));
+ if(!b||b>new Date())return null;
+ const now=new Date(),e=end(b,yrs);
+ return{b,e,yrs,now,lived:(now-b)/DAY,total:(e-b)/DAY};
+}
+function tick(){
+ const s=stats();
+ if(!s){['lived','left','pct','age'].forEach(i=>$(i).textContent='–');$('barfill').style.width='0';return}
+ const left=Math.max(0,s.total-s.lived),p=Math.min(100,s.lived/s.total*100);
+ $('lived').textContent=fmt(Math.floor(s.lived));$('left').textContent=fmt(Math.ceil(left));
+ $('pct').textContent=p.toFixed(1)+'%';$('barfill').style.width=p+'%';
+ const yrsOld=(s.lived/365.2425);$('age').textContent=yrsOld.toFixed(2);$('agelab').textContent='years old';
+}
+const per={week:52,month:12,year:1};
+function unitIndex(s,d){
+ if(unit==='week')return Math.floor((d-s.b)/DAY/7);
+ if(unit==='month')return (d.getFullYear()-s.b.getFullYear())*12+d.getMonth()-s.b.getMonth()-(d.getDate()<s.b.getDate()?1:0);
+ return Math.floor((d-s.b)/DAY/365.2425);
+}
+const COLS={week:52,month:36,year:10},GAPS={week:2,month:4,year:8};
+function colors(){
+ const tmp=document.createElement('i');document.body.append(tmp);const res=v=>{tmp.style.color=`var(${v})`;return getComputedStyle(tmp).color};
+ const c={dot:res('--dot'),liv:res('--lived'),acc:res('--acc'),msF:res('--msFill'),msR:res('--msRing'),bg:res('--bg'),ink:res('--ink'),mute:res('--mute'),line:res('--line')};tmp.remove();return c;
+}
+function gridInfo(s){
+ const n=s.yrs*per[unit],now=unitIndex(s,s.now),m=parse($('mdate').value),mi=m&&m>s.now?unitIndex(s,m):-1;
+ return{n,now,mi,cols:COLS[unit],rows:Math.ceil(n/COLS[unit])};
+}
+function gridHeight(g,W,scale){const gap=GAPS[unit]*scale,cell=(W-gap*(g.cols-1))/g.cols;return g.rows*(cell+gap)}
+function paintGrid(x,g,W,ox,oy,C,scale){
+ const gap=GAPS[unit]*scale,cell=Math.max(2,(W-gap*(g.cols-1))/g.cols),lw=Math.max(1,cell*.09);x.lineWidth=lw;
+ for(let i=0;i<g.n;i++){
+  const cx=ox+(i%g.cols)*(cell+gap)+cell/2,cy=oy+Math.floor(i/g.cols)*(cell+gap)+cell/2;
+  x.beginPath();
+  if(i===g.mi){x.arc(cx,cy,cell/2-lw/2,0,7);x.fillStyle=C.msF;x.fill();x.strokeStyle=C.msR;x.stroke()}
+  else if(i<=g.now){x.arc(cx,cy,cell/2,0,7);x.fillStyle=i===g.now?C.acc:C.liv;x.fill()}
+  else{x.arc(cx,cy,cell/2-lw/2,0,7);x.strokeStyle=C.dot;x.stroke()}
+ }
+}
+function draw(){
+ const c=$('c'),s=stats();
+ $('empty').hidden=!!s;c.hidden=!s;$('exp').hidden=!s;
+ document.querySelectorAll('.tabs button').forEach(x=>x.setAttribute('aria-pressed',x.dataset.u===unit));
+ if(!s){$('count').textContent='';return}
+ const g=gridInfo(s),W=c.parentElement.clientWidth;if(W<=0)return;const H=gridHeight(g,W,1);
+ const dpr=devicePixelRatio||1;c.width=W*dpr;c.height=H*dpr;c.style.height=H+'px';
+ const x=c.getContext('2d');x.scale(dpr,dpr);
+ paintGrid(x,g,W,0,0,colors(),1);
+ const name={week:'weeks',month:'months',year:'years'}[unit];
+ $('count').textContent=`${fmt(Math.min(g.now,g.n))} of ${fmt(g.n)} ${name} lived`;
+}
+// Image export: shows the grid, percent lived, unit counts, lifespan and the milestone.
+// It never shows the birth date, an exact day count or an exact age, since those plus the date it's shared would give the birth date away.
+function exportCanvas(){
+ const s=stats();if(!s)return null;
+ const g=gridInfo(s),C=colors(),name={week:'weeks',month:'months',year:'years'}[unit];
+ const Wc=1200,pad=64,gw=Wc-pad*2,scale=gw/1000,gh=gridHeight(g,gw,scale);
+ const nm=$('mname').value.trim(),m=parse($('mdate').value),hasMs=g.mi>=0;
+ const top=230,Hc=Math.ceil(top+gh+(hasMs?150:110));
+ const cv=document.createElement('canvas');cv.width=Wc;cv.height=Hc;const x=cv.getContext('2d');
+ x.fillStyle=C.bg;x.fillRect(0,0,Wc,Hc);
+ const mono='ui-monospace,"SF Mono",Menlo,Consolas,"Liberation Mono",monospace',sans='Inter,system-ui,sans-serif';
+ x.textBaseline='alphabetic';
+ x.fillStyle=C.mute;x.font=`600 16px ${sans}`;
+ const lab=(t,X,Y)=>{x.save();x.fillStyle=C.mute;x.font=`600 15px ${sans}`;if('letterSpacing' in x)x.letterSpacing='3px';x.fillText(t.toUpperCase(),X,Y);x.restore()};
+ lab(`Your life in ${name}`,pad,pad+8);
+ const p=Math.min(100,s.lived/s.total*100),left=Math.max(0,g.n-1-g.now);
+ const big=[[p.toFixed(1)+'%','lived'],[fmt(Math.min(g.now,g.n)),name+' lived'],[fmt(left),name+' left'],[String(s.yrs),'year lifespan']];
+ const colW=gw/4;
+ big.forEach(([v,l],i)=>{const X=pad+i*colW;x.fillStyle=C.ink;x.font=`500 54px ${mono}`;x.fillText(v,X,pad+86);lab(l,X,pad+118)});
+ x.fillStyle=C.line;x.fillRect(pad,pad+140,gw,6);x.fillStyle=C.ink;x.fillRect(pad,pad+140,gw*p/100,6);
+ paintGrid(x,g,gw,pad,top,C,scale);
+ let y=top+gh+48;
+ const items=[['Lived',C.liv,'fill'],['Still ahead',C.dot,'ring'],['Now',C.acc,'fill']];if(hasMs)items.push(['Milestone',C.msR,'ms']);
+ let X=pad;x.font=`500 16px ${sans}`;
+ items.forEach(([t,c,k])=>{x.beginPath();x.arc(X+7,y-5,7,0,7);if(k==='fill'){x.fillStyle=c;x.fill()}else if(k==='ring'){x.lineWidth=2;x.strokeStyle=c;x.stroke()}else{x.fillStyle=C.msF;x.fill();x.lineWidth=2;x.strokeStyle=c;x.stroke()}x.fillStyle=C.mute;x.fillText(t,X+22,y);X+=x.measureText(t).width+58});
+ if(hasMs){const mo=g.mi-g.now,unitWord=mo===1?name.slice(0,-1):name;x.fillStyle=C.ink;x.font=`500 22px ${sans}`;x.fillText(`${nm||'My milestone'}: ${fmt(mo)} ${unitWord} to go`,pad,y+48)}
+ return cv;
+}
+async function saveImage(){
+ const st=$('expmsg'),cv=exportCanvas();if(!cv)return;
+ st.textContent='';$('exppv').hidden=true;
+ const blob=await new Promise(r=>cv.toBlob(r,'image/png'));
+ const fname=`life-in-${unit}s.png`;
+ const fallback=()=>{const pv=$('exppv');pv.src=URL.createObjectURL(blob);pv.hidden=false;st.textContent='Long-press the image below to save it to Photos.'};
+ try{
+  const file=new File([blob],fname,{type:'image/png'});
+  if(navigator.canShare&&navigator.canShare({files:[file]})){await navigator.share({files:[file]});return}
+ }catch(e){if(e&&e.name==='AbortError')return}
+ const standalone=matchMedia('(display-mode: standalone)').matches||navigator.standalone;
+ if(standalone){fallback();return}
+ try{const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=fname;document.body.append(a);a.click();a.remove();st.textContent='Saved.'}
+ catch(e){fallback()}
+}
+function ms(){
+ const s=stats(),m=parse($('mdate').value),nm=$('mname').value.trim()||'Your milestone',o=$('mout');
+ o.textContent='';
+ if(!m)return;
+ const d=Math.ceil((m-new Date())/DAY);
+ if(d<0){o.textContent=`${nm} was ${fmt(-d)} days ago.`;return}
+ const st=document.createElement('strong');st.textContent=fmt(d);
+ o.append(st,` days until ${nm}`);
+ if(s&&m>s.e)o.append(' (past the lifespan you set).');
+ else if(s){const sh=((m-new Date())/DAY)/(s.total-s.lived)*100;o.append(`, about ${sh.toFixed(1)}% of the days you have left.`)}
+}
+function all(){tick();draw();ms()}
+$('dob').addEventListener('input',e=>{store.set('life.dob',e.target.value);all()});
+$('span').addEventListener('input',e=>{store.set('life.span',e.target.value);all()});
+$('mname').addEventListener('input',e=>{store.set('life.mname',e.target.value);ms()});
+$('mdate').addEventListener('input',e=>{store.set('life.mdate',e.target.value);all()});
+document.querySelectorAll('form').forEach(f=>f.addEventListener('submit',e=>e.preventDefault()));
+document.querySelectorAll('.tabs button').forEach(b=>b.addEventListener('click',()=>{unit=b.dataset.u;store.set('life.unit',unit);draw()}));
+$('expbtn').addEventListener('click',saveImage);
+const ro=new ResizeObserver(draw);ro.observe($('c').parentElement);
+new MutationObserver(draw).observe(document.documentElement,{attributes:true,attributeFilter:['data-theme']});
+matchMedia('(prefers-color-scheme: dark)').addEventListener('change',draw);
+all();setInterval(()=>{tick();ms()},60000);
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)all()});
+if(navigator.storage&&navigator.storage.persist)navigator.storage.persist().catch(()=>{});
+if('serviceWorker' in navigator)addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));
+}
+</script>
+</body></html>
